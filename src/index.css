@@ -18,6 +18,7 @@
     font-family: var(--font-sans);
     background-color: #FAF8F5;
     color: #1E1E1E;
+    scroll-padding-top: 84px;
   }
 
   h1, h2, h3, .font-editorial {

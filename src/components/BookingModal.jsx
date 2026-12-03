@@ -12,14 +12,32 @@ import {
 } from 'lucide-react';
 import { TREATMENTS, TIME_SLOTS } from '../data/clinicData';
 
+function toLocalIsoDate(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 function getTomorrowIso() {
   const d = new Date();
   d.setDate(d.getDate() + 1);
-  return d.toISOString().split('T')[0];
+  return toLocalIsoDate(d);
 }
 
 function getTodayIso() {
-  return new Date().toISOString().split('T')[0];
+  return toLocalIsoDate(new Date());
+}
+
+function isValidPhoneOrEmail(input) {
+  const trimmed = input.trim();
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (emailPattern.test(trimmed)) return true;
+
+  // Reject mixed letters in phone numbers and require 7 to 15 digits
+  if (/[a-zA-Z]/.test(trimmed)) return false;
+  const digitsOnly = trimmed.replace(/\D/g, '');
+  return digitsOnly.length >= 7 && digitsOnly.length <= 15;
 }
 
 export default function BookingModal({ isOpen, initialTreatmentId, onClose }) {
@@ -37,9 +55,18 @@ export default function BookingModal({ isOpen, initialTreatmentId, onClose }) {
   useEffect(() => {
     if (isOpen) {
       setTreatmentId(initialTreatmentId || 'consultation');
-      setConfirmedBooking(null);
       setError('');
+      if (confirmedBooking) {
+        setConfirmedBooking(null);
+        setDate(getTomorrowIso());
+        setTimeSlot(TIME_SLOTS[0]);
+        setConsultType('In-Clinic');
+        setPatientName('');
+        setContact('');
+        setNotes('');
+      }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, initialTreatmentId]);
 
   useEffect(() => {
@@ -68,8 +95,8 @@ export default function BookingModal({ isOpen, initialTreatmentId, onClose }) {
       setError('Please enter your full name.');
       return;
     }
-    if (!contact.trim() || contact.trim().length < 5) {
-      setError('Please provide a valid phone number or email address.');
+    if (!isValidPhoneOrEmail(contact)) {
+      setError('Please enter a valid 7–15 digit phone number or email address.');
       return;
     }
 
@@ -131,8 +158,9 @@ export default function BookingModal({ isOpen, initialTreatmentId, onClose }) {
       `Consultation Mode : ${confirmedBooking.consultType}`,
       confirmedBooking.notes ? `Patient Notes     : ${confirmedBooking.notes}` : null,
       '',
-      'Clinic Address:',
-      'Aurelia Derm & Aesthetics, 14th Road, Bandra West, Mumbai 400050',
+      confirmedBooking.consultType === 'Video Consult'
+        ? 'Video Consultation: A private encrypted HD session link will be sent 30 mins prior.'
+        : 'Clinic Address: Aurelia Derm & Aesthetics, 14th Road, Bandra West, Mumbai 400050',
       'Lead Specialist: Dr. Ananya Rao (MD Dermatology)',
     ]
       .filter(Boolean)
@@ -449,7 +477,15 @@ export default function BookingModal({ isOpen, initialTreatmentId, onClose }) {
                 </dl>
 
                 <div className="mt-6 pt-5 border-t border-[#1E1E1E]/8 text-xs text-[#5C5852] leading-relaxed">
-                  <strong className="text-[#1E1E1E]">Clinic Location:</strong> Aurelia Derm &amp; Aesthetics, 14th Road, Bandra West, Mumbai · Lead Specialist: Dr. Ananya Rao, MD.
+                  {confirmedBooking.consultType === 'Video Consult' ? (
+                    <>
+                      <strong className="text-[#1E1E1E]">Video Consultation:</strong> Your private encrypted HD consultation link with Dr. Ananya Rao, MD will be dispatched 30 minutes before your slot.
+                    </>
+                  ) : (
+                    <>
+                      <strong className="text-[#1E1E1E]">Clinic Location:</strong> Aurelia Derm &amp; Aesthetics, 14th Road, Bandra West, Mumbai · Lead Specialist: Dr. Ananya Rao, MD.
+                    </>
+                  )}
                 </div>
               </div>
 

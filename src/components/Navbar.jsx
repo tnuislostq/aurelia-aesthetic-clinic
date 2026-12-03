@@ -62,6 +62,8 @@ export default function Navbar({ onBookClick }) {
           <button
             type="button"
             aria-label="Toggle navigation menu"
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-navigation"
             onClick={() => setMobileOpen((prev) => !prev)}
             className="lg:hidden p-2 rounded-full border border-[#1E1E1E]/12 text-[#1E1E1E] hover:bg-[#F2EDE4] transition-colors cursor-pointer"
           >
@@ -71,7 +73,10 @@ export default function Navbar({ onBookClick }) {
       </div>
 
       {mobileOpen && (
-        <div className="lg:hidden border-t border-[#1E1E1E]/8 bg-[#FAF8F5] px-5 py-5 space-y-4">
+        <div
+          id="mobile-navigation"
+          className="lg:hidden border-t border-[#1E1E1E]/8 bg-[#FAF8F5] px-5 py-5 space-y-4"
+        >
           <div className="flex flex-col space-y-3">
             {NAV_LINKS.map((item) => (
               <a

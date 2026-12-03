@@ -62,11 +62,11 @@ export default function TreatmentMenu({ onSelectTreatment }) {
               className="editorial-card animate-panel-fade group flex flex-col justify-between rounded-2xl bg-white/75 border border-[#1E1E1E]/10 hover:border-[#C5A47E]/60 p-7 shadow-[0_10px_30px_-20px_rgba(30,30,30,0.12)]"
             >
               <div>
-                <div className="flex items-center justify-between gap-3 mb-5">
+                <div className="flex items-center justify-between gap-2 mb-5">
                   <span className="text-[11px] uppercase tracking-[0.16em] text-[#7A8B76] font-semibold">
                     {treatment.category}
                   </span>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FAF8F5] border border-[#C5A47E]/35 text-[11px] font-medium text-[#5C5852]">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FAF8F5] border border-[#C5A47E]/35 text-[11px] font-medium text-[#5C5852] whitespace-nowrap shrink-0">
                     <Sparkles className="w-3 h-3 text-[#C5A47E]" />
                     {treatment.badge}
                   </span>

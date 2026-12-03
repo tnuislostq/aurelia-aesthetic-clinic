@@ -38,7 +38,15 @@ export default function Footer({ onBookClick }) {
             </div>
             <div className="flex items-center gap-2.5">
               <Phone className="w-4 h-4 text-[#C5A47E] shrink-0" />
-              <span>+91 22 4890 3210 · concierge@aureliaderm.in</span>
+              <div className="flex flex-wrap items-center gap-x-1.5">
+                <a href="tel:+912248903210" className="hover:text-white transition-colors">
+                  +91 22 4890 3210
+                </a>
+                <span>·</span>
+                <a href="mailto:concierge@aureliaderm.in" className="hover:text-white transition-colors">
+                  concierge@aureliaderm.in
+                </a>
+              </div>
             </div>
           </div>
 

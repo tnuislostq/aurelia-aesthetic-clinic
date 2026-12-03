@@ -68,32 +68,32 @@ export default function BeforeAfterSlider({ onBookTreatment }) {
                 After · 8 Weeks
               </span>
 
-              {/* Vertical Divider & Tactile Handle */}
-              <div
-                aria-hidden="true"
-                style={{ left: `${sliderPosition}%` }}
-                className="pointer-events-none z-10 absolute top-0 bottom-0 -translate-x-1/2 w-[2px] bg-[#FAF8F5] shadow-[0_0_12px_rgba(0,0,0,0.35)]"
-              >
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-[#FAF8F5] border-2 border-[#C5A47E] shadow-lg flex items-center justify-center text-[#1E1E1E]">
-                  <MoveHorizontal className="w-4 h-4 text-[#1E1E1E]" />
-                </div>
-              </div>
-
-              {/* Accessible synchronized range input */}
+              {/* Accessible synchronized range input (peer for handle focus ring) */}
               <input
                 type="range"
                 min={4}
                 max={96}
                 value={sliderPosition}
-                aria-label="Compare before and after clinical skin results"
+                aria-label="Compare before and after skin results"
                 onChange={(e) => setSliderPosition(Number(e.target.value))}
-                className="sr-only"
+                className="sr-only peer"
               />
+
+              {/* Vertical Divider & Tactile Handle */}
+              <div
+                aria-hidden="true"
+                style={{ left: `${sliderPosition}%` }}
+                className="pointer-events-none z-10 absolute top-0 bottom-0 -translate-x-1/2 w-[2px] bg-[#FAF8F5] shadow-[0_0_12px_rgba(0,0,0,0.35)] peer-focus-visible:[&>div]:ring-4 peer-focus-visible:[&>div]:ring-[#C5A47E]/55"
+              >
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-[#FAF8F5] border-2 border-[#C5A47E] shadow-lg flex items-center justify-center text-[#1E1E1E] transition-shadow">
+                  <MoveHorizontal className="w-4 h-4 text-[#1E1E1E]" />
+                </div>
+              </div>
             </div>
 
-            <div className="mt-4 flex items-center justify-between text-xs text-[#5C5852]">
+            <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#5C5852]">
               <span>Drag the handle left or right to inspect skin texture &amp; tone clarity</span>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
                 <button
                   type="button"
                   onClick={() => setSliderPosition(15)}

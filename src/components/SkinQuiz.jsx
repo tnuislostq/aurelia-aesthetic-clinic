@@ -59,24 +59,24 @@ export default function SkinQuiz({ onBookRecommended }) {
 
         <div className="rounded-[28px] bg-white/85 border border-[#1E1E1E]/10 shadow-[0_20px_50px_-28px_rgba(30,30,30,0.18)] p-6 sm:p-10 lg:p-12">
           {/* Progress Header */}
-          <div className="flex items-center justify-between gap-4 pb-6 mb-8 border-b border-[#1E1E1E]/8">
-            <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-6 mb-8 border-b border-[#1E1E1E]/8">
+            <div className="flex items-center gap-2.5 min-w-0">
               {(stepIndex > 0 || completed) && (
                 <button
                   type="button"
                   onClick={handleBack}
-                  className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] font-medium text-[#5C5852] hover:text-[#1E1E1E] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs uppercase tracking-[0.12em] font-medium text-[#5C5852] hover:text-[#1E1E1E] transition-colors cursor-pointer shrink-0"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Back</span>
                 </button>
               )}
-              <span className="text-xs uppercase tracking-[0.18em] text-[#7A8B76] font-semibold">
-                {completed ? 'Your Bespoke Recommendation' : currentStep.stepLabel}
+              <span className="text-[11px] sm:text-xs uppercase tracking-[0.14em] sm:tracking-[0.18em] text-[#7A8B76] font-semibold">
+                {completed ? 'Your Clinical Match' : currentStep.stepLabel}
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               {QUIZ_STEPS.map((step, idx) => {
                 const isDone = completed || idx < stepIndex;
                 const isCurrent = !completed && idx === stepIndex;
@@ -85,10 +85,10 @@ export default function SkinQuiz({ onBookRecommended }) {
                     key={step.id}
                     className={`h-1.5 rounded-full transition-all duration-300 ${
                       isDone
-                        ? 'w-8 bg-[#7A8B76]'
+                        ? 'w-6 sm:w-8 bg-[#7A8B76]'
                         : isCurrent
-                        ? 'w-10 bg-[#C5A47E]'
-                        : 'w-6 bg-[#1E1E1E]/12'
+                        ? 'w-8 sm:w-10 bg-[#C5A47E]'
+                        : 'w-5 sm:w-6 bg-[#1E1E1E]/12'
                     }`}
                   />
                 );
