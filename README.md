@@ -20,6 +20,4 @@ npm run dev
 
 To enable optional Web3Forms email notifications on booking submission, create a `.env` file with:
 
-```bash
-VITE_WEB3FORMS_KEY=your_web3forms_access_key
-```
+
