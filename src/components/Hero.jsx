@@ -57,17 +57,17 @@ export default function Hero({ onBookClick }) {
             </div>
 
             {/* Trust Badges */}
-            <div className="mt-10 pt-6 border-t border-[#1E1E1E]/12 flex flex-wrap items-center gap-x-6 gap-y-3 text-[13px] font-medium text-[#1E1E1E]/85">
-              <div className="inline-flex items-center gap-2 whitespace-nowrap">
-                <Award className="w-4 h-4 text-[#7A8B76]" />
+            <div className="mt-10 pt-6 border-t border-[#1E1E1E]/12 flex flex-wrap items-center gap-x-5 gap-y-2.5 text-xs xl:text-[13px] font-medium text-[#1E1E1E]/85">
+              <div className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                <Award className="w-4 h-4 text-[#7A8B76] shrink-0" />
                 <span>10,000+ Happy Patients</span>
               </div>
-              <div className="inline-flex items-center gap-2 whitespace-nowrap">
-                <ShieldCheck className="w-4 h-4 text-[#7A8B76]" />
+              <div className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                <ShieldCheck className="w-4 h-4 text-[#7A8B76] shrink-0" />
                 <span>Board-Certified Dermatologists</span>
               </div>
-              <div className="inline-flex items-center gap-2 whitespace-nowrap">
-                <Sparkles className="w-4 h-4 text-[#C5A47E]" />
+              <div className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                <Sparkles className="w-4 h-4 text-[#C5A47E] shrink-0" />
                 <span>US-FDA Approved Tech</span>
               </div>
             </div>

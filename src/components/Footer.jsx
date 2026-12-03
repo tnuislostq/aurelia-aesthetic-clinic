@@ -1,16 +1,14 @@
 import React from 'react';
 import { MapPin, Phone, Clock, Calendar } from 'lucide-react';
+import BrandLogo from './BrandLogo';
 
 export default function Footer({ onBookClick }) {
   return (
-    <footer className="bg-[#1E1E1E] text-[#FAF8F5] pt-16 pb-10">
+    <footer className="bg-[#1E1E1E] text-[#FAF8F5] pt-16 pb-24 md:pb-10">
       <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-white/10">
           <div className="md:col-span-5">
-            <p className="font-serif text-3xl tracking-[0.14em] font-medium">AURELIA</p>
-            <p className="text-[11px] uppercase tracking-[0.26em] text-[#C5A47E] mt-1">
-              Derm &amp; Aesthetics
-            </p>
+            <BrandLogo variant="light" />
             <p className="mt-4 text-sm text-[#FAF8F5]/75 leading-relaxed max-w-sm">
               A private sanctuary for evidence-based clinical dermatology, regenerative facials, and subtle US-FDA approved laser aesthetics.
             </p>
@@ -43,7 +41,10 @@ export default function Footer({ onBookClick }) {
                   +91 22 4890 3210
                 </a>
                 <span>·</span>
-                <a href="mailto:concierge@aureliaderm.in" className="hover:text-white transition-colors">
+                <a
+                  href="mailto:concierge@aureliaderm.in"
+                  className="hover:text-white transition-colors"
+                >
                   concierge@aureliaderm.in
                 </a>
               </div>
@@ -68,6 +69,9 @@ export default function Footer({ onBookClick }) {
             </a>
             <a href="#reviews" className="block hover:text-white transition-colors">
               Patient Reviews
+            </a>
+            <a href="#faq" className="block hover:text-white transition-colors">
+              Patient FAQ
             </a>
           </div>
         </div>

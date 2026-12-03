@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Calendar, Menu, X } from 'lucide-react';
+import BrandLogo from './BrandLogo';
 
 const NAV_LINKS = [
   { label: 'Treatments', href: '#treatments' },
@@ -7,6 +8,7 @@ const NAV_LINKS = [
   { label: 'Skin Quiz', href: '#quiz' },
   { label: 'Specialist', href: '#specialist' },
   { label: 'Reviews', href: '#reviews' },
+  { label: 'FAQ', href: '#faq' },
 ];
 
 export default function Navbar({ onBookClick }) {
@@ -28,21 +30,16 @@ export default function Navbar({ onBookClick }) {
       }`}
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 h-20 flex items-center justify-between gap-6">
-        <a href="#" className="flex flex-col group">
-          <span className="font-serif text-2xl sm:text-[26px] tracking-[0.14em] font-medium text-[#1E1E1E] leading-none">
-            AURELIA
-          </span>
-          <span className="text-[10px] tracking-[0.26em] uppercase text-[#7A8B76] font-medium mt-1">
-            Derm &amp; Aesthetics
-          </span>
+        <a href="#" aria-label="Aurelia Derm & Aesthetics home">
+          <BrandLogo variant="dark" />
         </a>
 
-        <nav className="hidden lg:flex items-center gap-8">
+        <nav className="hidden lg:flex items-center gap-7">
           {NAV_LINKS.map((item) => (
             <a
               key={item.href}
               href={item.href}
-              className="text-[13px] tracking-[0.06em] uppercase text-[#5C5852] hover:text-[#1E1E1E] transition-colors font-medium"
+              className="text-[12.5px] tracking-[0.07em] uppercase text-[#5C5852] hover:text-[#1E1E1E] transition-colors font-medium"
             >
               {item.label}
             </a>

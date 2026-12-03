@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   X,
   Calendar,
+  CalendarPlus,
   Clock,
   CheckCircle2,
   Printer,
@@ -10,7 +11,13 @@ import {
   Video,
   Sparkles,
 } from 'lucide-react';
-import { TREATMENTS, TIME_SLOTS } from '../data/clinicData';
+import {
+  TREATMENTS,
+  TIME_SLOTS,
+  formatInr,
+  getPlanPrice,
+} from '../data/clinicData';
+import BrandLogo from './BrandLogo';
 
 function toLocalIsoDate(date) {
   const year = date.getFullYear();
@@ -34,14 +41,38 @@ function isValidPhoneOrEmail(input) {
   const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (emailPattern.test(trimmed)) return true;
 
-  // Reject mixed letters in phone numbers and require 7 to 15 digits
   if (/[a-zA-Z]/.test(trimmed)) return false;
   const digitsOnly = trimmed.replace(/\D/g, '');
   return digitsOnly.length >= 7 && digitsOnly.length <= 15;
 }
 
-export default function BookingModal({ isOpen, initialTreatmentId, onClose }) {
-  const [treatmentId, setTreatmentId] = useState(initialTreatmentId || 'consultation');
+function formatIcsTimestamp(dateStr, timeSlot, addMinutes = 0) {
+  const [timePart, meridiem] = timeSlot.split(' ');
+  let [hours, minutes] = timePart.split(':').map(Number);
+  if (meridiem === 'PM' && hours !== 12) hours += 12;
+  if (meridiem === 'AM' && hours === 12) hours = 0;
+
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const dt = new Date(year, month - 1, day, hours, minutes + addMinutes, 0);
+
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${dt.getFullYear()}${pad(dt.getMonth() + 1)}${pad(dt.getDate())}T${pad(
+    dt.getHours()
+  )}${pad(dt.getMinutes())}00`;
+}
+
+export default function BookingModal({
+  isOpen,
+  initialTreatmentId,
+  initialPlanMode = 'single',
+  viewingBooking = null,
+  onBookingConfirmed,
+  onClose,
+}) {
+  const [treatmentId, setTreatmentId] = useState(
+    initialTreatmentId || 'consultation'
+  );
+  const [planMode, setPlanMode] = useState(initialPlanMode || 'single');
   const [date, setDate] = useState(getTomorrowIso);
   const [timeSlot, setTimeSlot] = useState(TIME_SLOTS[0]);
   const [consultType, setConsultType] = useState('In-Clinic');
@@ -53,21 +84,28 @@ export default function BookingModal({ isOpen, initialTreatmentId, onClose }) {
   const [confirmedBooking, setConfirmedBooking] = useState(null);
 
   useEffect(() => {
-    if (isOpen) {
-      setTreatmentId(initialTreatmentId || 'consultation');
+    if (!isOpen) return;
+
+    if (viewingBooking) {
+      setConfirmedBooking(viewingBooking);
       setError('');
-      if (confirmedBooking) {
-        setConfirmedBooking(null);
-        setDate(getTomorrowIso());
-        setTimeSlot(TIME_SLOTS[0]);
-        setConsultType('In-Clinic');
-        setPatientName('');
-        setContact('');
-        setNotes('');
-      }
+      return;
+    }
+
+    setTreatmentId(initialTreatmentId || 'consultation');
+    setPlanMode(initialPlanMode || 'single');
+    setError('');
+    if (confirmedBooking) {
+      setConfirmedBooking(null);
+      setDate(getTomorrowIso());
+      setTimeSlot(TIME_SLOTS[0]);
+      setConsultType('In-Clinic');
+      setPatientName('');
+      setContact('');
+      setNotes('');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, initialTreatmentId]);
+  }, [isOpen, initialTreatmentId, initialPlanMode, viewingBooking]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -85,8 +123,13 @@ export default function BookingModal({ isOpen, initialTreatmentId, onClose }) {
   if (!isOpen) return null;
 
   const selectedTreatmentObj = TREATMENTS.find((t) => t.id === treatmentId);
+  const effectivePrice = selectedTreatmentObj
+    ? formatInr(getPlanPrice(selectedTreatmentObj.price, planMode))
+    : '₹1,500';
+  const planSuffix =
+    selectedTreatmentObj && planMode === '3-session' ? ' · 3-Session Plan' : '';
   const selectedTreatmentLabel = selectedTreatmentObj
-    ? `${selectedTreatmentObj.name} (${selectedTreatmentObj.duration} · ${selectedTreatmentObj.priceFormatted})`
+    ? `${selectedTreatmentObj.name}${planSuffix} (${selectedTreatmentObj.duration} · ${effectivePrice})`
     : 'Comprehensive Dermatology Consultation (30 mins · ₹1,500)';
 
   const handleSubmit = async (e) => {
@@ -106,11 +149,15 @@ export default function BookingModal({ isOpen, initialTreatmentId, onClose }) {
     const referenceId = `AUR-${Math.floor(100000 + Math.random() * 900000)}`;
     const payload = {
       referenceId,
+      treatmentId: selectedTreatmentObj ? selectedTreatmentObj.id : 'consultation',
       treatmentName: selectedTreatmentObj
-        ? selectedTreatmentObj.name
+        ? `${selectedTreatmentObj.name}${planSuffix}`
         : 'Comprehensive Dermatology Consultation',
       duration: selectedTreatmentObj ? selectedTreatmentObj.duration : '30 mins',
-      price: selectedTreatmentObj ? selectedTreatmentObj.priceFormatted : '₹1,500',
+      durationMinutes: selectedTreatmentObj
+        ? parseInt(selectedTreatmentObj.duration, 10) || 45
+        : 30,
+      price: effectivePrice,
       date,
       timeSlot,
       consultType,
@@ -120,13 +167,15 @@ export default function BookingModal({ isOpen, initialTreatmentId, onClose }) {
       bookedAt: new Date().toLocaleString(),
     };
 
-    // Optional zero-backend Web3Forms email dispatch when VITE_WEB3FORMS_KEY is configured
     const web3Key = import.meta.env.VITE_WEB3FORMS_KEY;
     if (web3Key) {
       try {
         await fetch('https://api.web3forms.com/submit', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
           body: JSON.stringify({
             access_key: web3Key,
             subject: `New Aurelia Consultation Request — ${payload.patientName}`,
@@ -140,6 +189,9 @@ export default function BookingModal({ isOpen, initialTreatmentId, onClose }) {
 
     setIsSubmitting(false);
     setConfirmedBooking(payload);
+    if (onBookingConfirmed) {
+      onBookingConfirmed(payload);
+    }
   };
 
   const handleDownloadSummary = () => {
@@ -171,6 +223,51 @@ export default function BookingModal({ isOpen, initialTreatmentId, onClose }) {
     const link = document.createElement('a');
     link.href = url;
     link.download = `Aurelia-Booking-${confirmedBooking.referenceId}.txt`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleDownloadCalendar = () => {
+    if (!confirmedBooking) return;
+    const dtStart = formatIcsTimestamp(
+      confirmedBooking.date,
+      confirmedBooking.timeSlot,
+      0
+    );
+    const dtEnd = formatIcsTimestamp(
+      confirmedBooking.date,
+      confirmedBooking.timeSlot,
+      confirmedBooking.durationMinutes || 45
+    );
+    const location =
+      confirmedBooking.consultType === 'Video Consult'
+        ? 'Private Encrypted HD Video Consultation'
+        : 'Aurelia Derm & Aesthetics, 14th Road, Bandra West, Mumbai';
+
+    const icsContent = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Aurelia Derm & Aesthetics//Concierge Booking//EN',
+      'BEGIN:VEVENT',
+      `UID:${confirmedBooking.referenceId}@aureliaderm.in`,
+      `DTSTART:${dtStart}`,
+      `DTEND:${dtEnd}`,
+      `SUMMARY:${confirmedBooking.treatmentName} — Dr. Ananya Rao, MD`,
+      `DESCRIPTION:Reference ${confirmedBooking.referenceId} | Patient: ${confirmedBooking.patientName} | Fee: ${confirmedBooking.price}`,
+      `LOCATION:${location}`,
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ].join('\r\n');
+
+    const blob = new Blob([icsContent], {
+      type: 'text/calendar;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `Aurelia-${confirmedBooking.referenceId}.ics`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -234,7 +331,8 @@ export default function BookingModal({ isOpen, initialTreatmentId, onClose }) {
                   </option>
                   {TREATMENTS.map((t) => (
                     <option key={t.id} value={t.id}>
-                      {t.name} ({t.duration} · {t.priceFormatted})
+                      {t.name} ({t.duration} ·{' '}
+                      {formatInr(getPlanPrice(t.price, planMode))})
                     </option>
                   ))}
                 </select>
@@ -243,6 +341,43 @@ export default function BookingModal({ isOpen, initialTreatmentId, onClose }) {
                   <span>{selectedTreatmentLabel}</span>
                 </p>
               </div>
+
+              {/* Plan Tier (only shown when a treatment is chosen) */}
+              {selectedTreatmentObj && (
+                <div>
+                  <span className="block text-xs uppercase tracking-[0.14em] text-[#5C5852] font-semibold mb-2">
+                    Session Option
+                  </span>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setPlanMode('single')}
+                      className={`py-2.5 px-3 rounded-xl text-xs font-medium border transition-all cursor-pointer ${
+                        planMode === 'single'
+                          ? 'bg-[#1E1E1E] text-[#FAF8F5] border-[#1E1E1E]'
+                          : 'bg-white text-[#1E1E1E] border-[#1E1E1E]/14 hover:border-[#C5A47E]'
+                      }`}
+                    >
+                      Single Session ({formatInr(selectedTreatmentObj.price)})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPlanMode('3-session')}
+                      className={`py-2.5 px-3 rounded-xl text-xs font-medium border transition-all cursor-pointer ${
+                        planMode === '3-session'
+                          ? 'bg-[#1E1E1E] text-[#FAF8F5] border-[#1E1E1E]'
+                          : 'bg-white text-[#1E1E1E] border-[#1E1E1E]/14 hover:border-[#C5A47E]'
+                      }`}
+                    >
+                      3-Session Plan · -15% (
+                      {formatInr(
+                        getPlanPrice(selectedTreatmentObj.price, '3-session')
+                      )}
+                      )
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* Consultation Type Toggle */}
               <div>
@@ -407,7 +542,9 @@ export default function BookingModal({ isOpen, initialTreatmentId, onClose }) {
                   disabled={isSubmitting}
                   className="w-full bg-[#1E1E1E] hover:bg-[#312F2C] disabled:opacity-60 text-[#FAF8F5] text-sm font-medium py-4 px-6 rounded-full shadow-md transition-all cursor-pointer"
                 >
-                  {isSubmitting ? 'Confirming Reservation...' : 'Confirm Appointment Request'}
+                  {isSubmitting
+                    ? 'Confirming Reservation...'
+                    : 'Confirm Appointment Request'}
                 </button>
                 <p className="mt-3 text-center text-[11.5px] text-[#5C5852]">
                   Zero prepayment required. Reschedule anytime up to 12 hours prior.
@@ -416,28 +553,24 @@ export default function BookingModal({ isOpen, initialTreatmentId, onClose }) {
             </form>
           ) : (
             /* Polished Confirmation Screen */
-            <div className="animate-panel-fade space-y-6">
+            <div className="animate-panel-fade space-y-5">
               <div
                 id="printable-booking-summary"
                 className="rounded-2xl bg-white border border-[#C5A47E]/45 p-6 sm:p-8 shadow-sm"
               >
-                <div className="flex items-start justify-between gap-4 pb-5 border-b border-[#1E1E1E]/10">
-                  <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-full bg-[#7A8B76]/15 text-[#5F6F5B] flex items-center justify-center shrink-0">
-                      <CheckCircle2 className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <span className="text-[11px] uppercase tracking-[0.18em] text-[#7A8B76] font-semibold">
-                        Confirmed Request
-                      </span>
-                      <h3 className="font-serif text-2xl font-medium text-[#1E1E1E]">
-                        We Look Forward to Welcoming You
-                      </h3>
-                    </div>
-                  </div>
+                <div className="flex items-center justify-between gap-4 pb-4 mb-5 border-b border-[#1E1E1E]/8">
+                  <BrandLogo variant="dark" size="sm" />
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#7A8B76]/12 text-[#5F6F5B] text-[11px] uppercase tracking-[0.14em] font-semibold">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Confirmed
+                  </span>
                 </div>
 
-                <dl className="mt-6 space-y-3.5 text-sm">
+                <h3 className="font-serif text-2xl font-medium text-[#1E1E1E]">
+                  We Look Forward to Welcoming You
+                </h3>
+
+                <dl className="mt-5 space-y-3.5 text-sm">
                   <div className="flex justify-between gap-4">
                     <dt className="text-[#5C5852]">Reference ID</dt>
                     <dd className="font-semibold text-[#1E1E1E] tracking-wide">
@@ -479,32 +612,42 @@ export default function BookingModal({ isOpen, initialTreatmentId, onClose }) {
                 <div className="mt-6 pt-5 border-t border-[#1E1E1E]/8 text-xs text-[#5C5852] leading-relaxed">
                   {confirmedBooking.consultType === 'Video Consult' ? (
                     <>
-                      <strong className="text-[#1E1E1E]">Video Consultation:</strong> Your private encrypted HD consultation link with Dr. Ananya Rao, MD will be dispatched 30 minutes before your slot.
+                      <strong className="text-[#1E1E1E]">Video Consultation:</strong>{' '}
+                      Your private encrypted HD consultation link with Dr. Ananya Rao, MD will be dispatched 30 minutes before your slot.
                     </>
                   ) : (
                     <>
-                      <strong className="text-[#1E1E1E]">Clinic Location:</strong> Aurelia Derm &amp; Aesthetics, 14th Road, Bandra West, Mumbai · Lead Specialist: Dr. Ananya Rao, MD.
+                      <strong className="text-[#1E1E1E]">Clinic Location:</strong>{' '}
+                      Aurelia Derm &amp; Aesthetics, 14th Road, Bandra West, Mumbai · Lead Specialist: Dr. Ananya Rao, MD.
                     </>
                   )}
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 no-print">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 no-print">
+                <button
+                  type="button"
+                  onClick={handleDownloadCalendar}
+                  className="inline-flex items-center justify-center gap-2 py-3 px-3 rounded-full border border-[#C5A47E]/60 bg-[#FAF8F5] hover:bg-[#F2EDE4] text-xs font-medium text-[#1E1E1E] transition-colors cursor-pointer"
+                >
+                  <CalendarPlus className="w-4 h-4 text-[#A6845E]" />
+                  <span>Add to Calendar</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="inline-flex items-center justify-center gap-2 py-3.5 px-4 rounded-full border border-[#1E1E1E]/18 bg-white hover:bg-[#F2EDE4] text-sm font-medium text-[#1E1E1E] transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 py-3 px-3 rounded-full border border-[#1E1E1E]/18 bg-white hover:bg-[#F2EDE4] text-xs font-medium text-[#1E1E1E] transition-colors cursor-pointer"
                 >
                   <Printer className="w-4 h-4 text-[#7A8B76]" />
-                  <span>Print / Save PDF</span>
+                  <span>Print / PDF</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleDownloadSummary}
-                  className="inline-flex items-center justify-center gap-2 py-3.5 px-4 rounded-full bg-[#1E1E1E] hover:bg-[#312F2C] text-sm font-medium text-[#FAF8F5] transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 py-3 px-3 rounded-full bg-[#1E1E1E] hover:bg-[#312F2C] text-xs font-medium text-[#FAF8F5] transition-colors cursor-pointer"
                 >
                   <Download className="w-4 h-4 text-[#C5A47E]" />
-                  <span>Download Summary</span>
+                  <span>Save Summary</span>
                 </button>
               </div>
 
